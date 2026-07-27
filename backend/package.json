@@ -1,0 +1,20 @@
+{
+  "name": "ephemeral-drop-backend",
+  "version": "1.0.0",
+  "description": "Time-released, self-destructing payload distribution API",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1 test/drops.test.js test/singleRead.test.js test/ids.test.js test/redis.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "ioredis": "^5.4.2",
+    "nanoid": "^5.0.9"
+  }
+}
