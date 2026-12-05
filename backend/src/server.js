@@ -60,27 +60,27 @@ app.use('/api/drops', dropsRouter);
 app.use(errorHandler);
 
 async function start() {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: 'info',
+        message: `Server listening on port ${PORT}`,
+      })
+    );
+  });
+
   try {
     await connectRedis();
-    app.listen(PORT, () => {
-      console.log(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: 'info',
-          message: `Server listening on port ${PORT}`,
-        })
-      );
-    });
   } catch (err) {
     console.error(
       JSON.stringify({
         timestamp: new Date().toISOString(),
-        level: 'error',
-        message: 'Failed to start server',
+        level: 'warn',
+        message: 'Initial Redis connection failed; continuing in degraded mode',
         error: err.message,
       })
     );
-    process.exit(1);
   }
 }
 
