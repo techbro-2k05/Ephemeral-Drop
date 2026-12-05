@@ -8,12 +8,23 @@ import { errorHandler, requireJsonContentType } from './middleware/errorHandler.
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+
 const isDev = process.env.NODE_ENV !== 'production';
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
+);
 
 app.use(
   cors({
-    origin: isDev ? corsOrigin : corsOrigin.split(',').map((o) => o.trim()),
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     methods: ['GET', 'POST'],
   })
 );
