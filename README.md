@@ -15,11 +15,32 @@
 
 Time-released, self-destructing payload distribution. Share a secret once — after one read or TTL expiry, it is permanently gone.
 
+![Home page — create a new drop](assets/home_page.png)
+
+## Use Case
+
+Ephemeral Drop is a burn-after-read, time-gated secret-sharing service. A sender creates a "drop" containing a sensitive payload (API key, password, one-time token, recovery code), chooses an unlock delay and time-to-live (TTL), and receives a single shareable link. The recipient opens the link, optionally waits out the delay, then reveals the payload exactly once. After that single read — or after TTL expiry — the payload is permanently destroyed.
+
+### Primary scenarios
+- **One-time credential sharing** — send a database password, tokens or API key to a collaborator over chat or email without leaving the secret in message history.
+- **Time-gated delivery** — share information that must not be read before a deadline (embargoed announcements, timed challenge answers).
+- **Ephemeral onboarding secrets** — deliver initial passwords or magic links that self-destruct after first use.
+- **Incident response** — share short-lived tokens during an outage that expire automatically, even if the link is never opened.
+
+### Not a good fit for
+- Long-term or archival storage (nothing is persisted to disk).
+- Multi-read or multi-recipient access (single-read by design).
+- End-to-end encryption at rest (payloads are plaintext in Redis — see Security Notes).
+
+For the full architectural review — including component diagrams, data flow, stack justification, and design trade-offs — see [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Architecture
 
 ```
 React (Vite)  →  Express API  →  Redis (in-memory, no persistence)
 ```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the complete architectural review, including Mermaid diagrams, detailed data flow, stack justification, and design trade-offs.
 
 - **Single-read enforcement:** atomic `GETDEL` on reveal — concurrent requests race safely
 - **Time gating:** payloads locked until `delayMinutes` elapses
@@ -88,13 +109,21 @@ Response `201`:
 { "id": "V1StGXR8_Z5j", "unlock_at": 1785160984000, "ttl_seconds": 86400 }
 ```
 
+![Sharing a drop — copyable link](assets/sharing_drop.png)
+
 ### `GET /api/drops/:id/status`
 
 Side-effect-free status check. Returns `locked`, `available`, or `expired`.
 
+![Viewing drop content — status and reveal UI](assets/viewing_drop_content.png)
+
+![Drop unavailable — expired or already revealed](assets/drop_unavailable.png)
+
 ### `POST /api/drops/:id/reveal`
 
 Atomically reads and destroys the payload. Returns `403` if still locked.
+
+![Revealing the drop payload — atomic read-and-destroy](assets/revealing_the_drop_payload_on_opening_link.png)
 
 ### `GET /health`
 
@@ -135,4 +164,3 @@ Tests cover TTL verification, lock gating, single-read enforcement, and concurre
 - Payloads are stored as **plaintext in Redis** — anyone with Redis access can read live payloads
 - No authentication: link possession = access (similar to signed URLs)
 - Payload content is never logged — only metadata (id, status, latency)
-- Recommended v2 enhancement: client-side encryption with key in URL fragment (`#key=...`)
